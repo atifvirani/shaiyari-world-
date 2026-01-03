@@ -17,7 +17,7 @@ const Home: React.FC = () => {
         .from('shayaris')
         .select(`
           *,
-          profiles (id, username, avatar_url)
+          profiles!shayaris_user_id_fkey (id, username, avatar_url)
         `)
         .order('created_at', { ascending: false });
 

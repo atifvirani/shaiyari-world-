@@ -4,6 +4,7 @@ import { supabase } from '../supabaseClient';
 import { useAuth } from '../App';
 import { Shayari, Profile } from '../types';
 import ShayariCard from '../components/ShayariCard';
+import EditProfileModal from '../components/EditProfileModal';
 import { LogOut, Settings, PenLine } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 
@@ -12,6 +13,7 @@ const ProfilePage: React.FC = () => {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [userShayaris, setUserShayaris] = useState<Shayari[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
   const fetchData = useCallback(async () => {
     if (!session?.user) return;
@@ -42,7 +44,7 @@ const ProfilePage: React.FC = () => {
         .from('shayaris')
         .select(`
           *,
-          profiles (id, username, avatar_url)
+          profiles!shayaris_user_id_fkey (id, username, avatar_url)
         `)
         .eq('user_id', session.user.id)
         .order('created_at', { ascending: false });
@@ -80,10 +82,6 @@ const ProfilePage: React.FC = () => {
     toast.success('Logged out successfully');
   };
 
-  const handleEditProfile = () => {
-    toast('Profile editing coming soon!', { icon: '✨' });
-  };
-
   if (loading) return <div className="text-center py-20">Loading profile...</div>;
 
   return (
@@ -91,23 +89,36 @@ const ProfilePage: React.FC = () => {
       <header className="mb-10 bg-[#F8FAFC] border border-[#E2E8F0] p-8 rounded-2xl relative overflow-hidden">
         <div className="absolute top-0 right-0 p-4 flex gap-2">
           <button 
-            onClick={handleEditProfile}
+            onClick={() => setIsEditModalOpen(true)}
             className="p-2 bg-white rounded-full border border-[#E2E8F0] text-[#475569] hover:bg-[#F1F5F9] transition-colors"
+            title="Edit Profile"
           >
             <Settings size={18} />
           </button>
           <button 
             onClick={handleLogout}
             className="p-2 bg-white rounded-full border border-[#E2E8F0] text-red-500 hover:bg-red-50 transition-colors"
+            title="Log Out"
           >
             <LogOut size={18} />
           </button>
         </div>
 
         <div className="flex flex-col items-center text-center">
-          <div className="w-24 h-24 bg-white rounded-full border-4 border-white shadow-md flex items-center justify-center text-4xl font-bold text-[#475569] mb-4">
-            {profile?.username?.[0]?.toUpperCase() || 'U'}
-          </div>
+          {profile?.avatar_url ? (
+            <img 
+              src={profile.avatar_url} 
+              alt={profile.username || 'Avatar'} 
+              className="w-24 h-24 rounded-full border-4 border-white shadow-md object-cover mb-4"
+              onError={(e) => {
+                (e.target as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${profile.username || 'U'}&background=F1F5F9&color=475569`;
+              }}
+            />
+          ) : (
+            <div className="w-24 h-24 bg-white rounded-full border-4 border-white shadow-md flex items-center justify-center text-4xl font-bold text-[#475569] mb-4">
+              {profile?.username?.[0]?.toUpperCase() || 'U'}
+            </div>
+          )}
           <h2 className="text-2xl font-bold text-black mb-1">{profile?.username || 'Writer'}</h2>
           <p className="text-[#64748B] text-sm mb-6">{session?.user.email}</p>
           
@@ -136,6 +147,13 @@ const ProfilePage: React.FC = () => {
           </div>
         )}
       </section>
+
+      <EditProfileModal 
+        isOpen={isEditModalOpen} 
+        onClose={() => setIsEditModalOpen(false)} 
+        profile={profile}
+        onUpdate={fetchData}
+      />
     </div>
   );
 };
